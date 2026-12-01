@@ -1,4 +1,4 @@
-package require -exact ttrek-web-i18n::manifest 0.1.0
+package require -exact ttrek-web-i18n::manifest 0.1.1
 package require ttrek-web-i18n::handler 1.0
 package require tpersist
 package require cmark_gfm 0.1.2
@@ -16,4 +16,4 @@ source [file join $::ttrek::web::i18n::root library content.tcl]
 source [file join $::ttrek::web::i18n::root library templates.tcl]
 source [file join $::ttrek::web::i18n::root library http.tcl]
 source [file join $::ttrek::web::i18n::root library mount.tcl]
-package provide ttrek-web-i18n 0.1.0
+package provide ttrek-web-i18n 0.1.1

@@ -79,6 +79,7 @@ proc ::ttrek::web::i18n::editor {config request context item} {
         }
         dict set fields attachments [list L $attachments]
     }
+    set fields [::ttrek::web::core::layout_fields $fields [dict getdef $config -layout-context {}] $request $context]
     ::ttrek::web::core::response 200 [render_template [page_templates $config] edit.html.jinja $fields]
 }
 

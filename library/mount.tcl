@@ -1,7 +1,7 @@
 proc ::ttrek::web::i18n::mount {router args} {
     set config [::ttrek::web::core::options {
         -store {} -prefix /i18n -authorize {} -csrf {} -files {}
-        -widget-templates {} -context {} -navigation {} -config {}
+        -widget-templates {} -context {} -layout-context {} -navigation {} -config {}
     } {*}$args]
     set settings [::ttrek::web::core::options {
         master_template {} templates {} i18n_include_editor true i18n_allow_images false i18n_locales {}

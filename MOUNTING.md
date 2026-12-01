@@ -30,7 +30,7 @@ A custom editor layout should load `{{ assets }}/editor.css` and the deferred `{
 ## Native Tcl
 
 ```tcl
-package require ttrek-web-i18n 0.1.0
+package require ttrek-web-i18n 0.1.1
 
 ::ttrek::web::i18n::initdb $db
 set store [::ttrek::web::i18n::create -connection $db -domain example.test -title "Studio"]
