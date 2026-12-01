@@ -1,0 +1,15 @@
+:root {
+  font: 100%/1.5 system-ui, sans-serif;
+  color: #242d42;
+  background: #fafbfd;
+}
+body { margin: 0; }
+header, main, footer { max-width: 62rem; margin: auto; padding: 1.25rem; }
+header, nav { display: flex; gap: 1rem; }
+header { justify-content: space-between; }
+fieldset { min-width: 0; margin: 1.25rem 0; border: 1px solid #bec6d4; border-radius: .4rem; }
+legend { font-weight: 650; }
+textarea { box-sizing: border-box; width: 100%; padding: .6rem; font: 1rem/1.45 monospace; }
+label { display: block; margin: .75rem 0 .25rem; }
+button[type=submit] { padding: .6rem 1rem; font: inherit; }
+[hidden] { display: none !important; }

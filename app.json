@@ -1,0 +1,48 @@
+{
+  "format": "ttrek-web-app/1",
+  "package": "ttrek-web-i18n",
+  "summary": "Render and edit localized Markdown page catalogs.",
+  "safeInterp": {
+    "command": "i18n",
+    "target": "::ttrek::web::i18n::safe_interp_i18n",
+    "binding": "instances"
+  },
+  "mount": {
+    "command": "::ttrek::web::i18n::mount",
+    "prefix": {"option": "-prefix", "default": "/i18n", "allowRoot": false},
+    "docs": "MOUNTING.md",
+    "editor": {
+      "fileInputs": ["i18n_allow_images"],
+      "layoutInput": "i18n_master_template",
+      "templates": "::ttrek::web::i18n::page_templates"
+    }
+  },
+  "widgets": {
+    "namespace": "i18n",
+    "elements": {
+      "maker": {
+        "template": "maker.html.jinja",
+        "properties": {
+          "page": {"type": "string"},
+          "template": {"type": "string"},
+          "locale": {"type": "string", "default": ""}
+        },
+        "prepare": ["::ttrek::web::i18n::maker", {"bind": "config"}]
+      }
+    }
+  },
+  "inputs": {
+    "settings.i18n_locales": {"type": "string", "default": "", "summary": "Comma-separated language tags in editor order, for example fr,fr-CA."},
+    "settings.i18n_include_editor": {"type": "boolean", "default": true, "summary": "Use the visual Markdown editor on the catalog form."},
+    "settings.i18n_allow_images": {"type": "boolean", "default": false, "summary": "Render Markdown images and enable the bound files library's image picker."},
+    "settings.i18n_master_template": {"type": "string", "default": "", "summary": "Project layout under templates/ with a body block for the editor."}
+  },
+  "router": {"engine": "tpathexp", "strict": true},
+  "routerMiddleware": [],
+  "routes": [
+    {"id": "asset", "summary": "Serve a bundled editor asset.", "methods": ["GET"], "path": "/_assets/:asset",
+     "handler": ["::ttrek::web::i18n::dispatch", {"bind": "config"}, "asset"]},
+    {"id": "edit", "summary": "Edit and publish one complete page catalog.", "methods": ["GET", "POST"], "path": "/_edit/:page",
+     "handler": ["::ttrek::web::i18n::dispatch", {"bind": "config"}, "edit"]}
+  ]
+}

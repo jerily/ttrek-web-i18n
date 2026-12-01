@@ -1,0 +1,37 @@
+{% extends 'page.html.jinja' %}
+{% block body %}
+<h1>{{ title }}</h1>
+<p>Publish all entries together. Leave a translation empty to use its fallback.</p>
+<form method="post" action="{{ edit_url }}">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="revision" value="{{ revision }}">
+  {% for entry in entries %}
+  <fieldset>
+    <legend>{{ entry.key }}</legend>
+    {% if entry.placeholders %}<p>Placeholders: {% for token in entry.placeholders %}<code>{{ token }}</code> {% endfor %}</p>{% endif %}
+    {% for field in entry.fields %}
+    <label for="{{ field.name }}">{{ field.label }}</label>
+    <textarea id="{{ field.name }}" name="{{ field.name }}" rows="5"{% if editing %} data-markdown-editor data-placeholders="{{ entry.tokens_json }}"{% endif %}>
+{{ field.markdown }}</textarea>
+    {% endfor %}
+  </fieldset>
+  {% endfor %}
+  {% if image_picker %}
+  {{ image_picker | safe }}
+  <p data-image-feedback role="alert" tabindex="-1" hidden>Keep the selected image or remove it from the text before publishing.</p>
+  {% endif %}
+  {% if attachment_picker %}{{ attachment_picker | safe }}{% endif %}
+  {% if attachments %}
+  <fieldset><legend>Attached images</legend>
+    {% for file in attachments %}
+    <div data-attached-file data-id="{{ file.id }}" data-url="{{ file.url }}" data-filename="{{ file.name }}" data-mime="{{ file.mime }}">
+      <a href="{{ file.url }}">{{ file.name }}</a>
+      <label><input type="radio" name="remove_attachment" value="{{ file.id }}">Remove {{ file.name }}</label>
+    </div>
+    {% endfor %}
+    <label><input type="radio" name="remove_attachment" value="" checked>Keep all attachments</label>
+  </fieldset>
+  {% endif %}
+  <button type="submit">Publish catalog</button>
+</form>
+{% endblock %}

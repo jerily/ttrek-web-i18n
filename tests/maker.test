@@ -1,0 +1,205 @@
+package require tcltest
+namespace import ::tcltest::*
+package require ttrek-web-i18n
+
+namespace eval ::makertest {
+    variable catalog {{"entries":[
+        {"key":"title","default":"**Default title**","translations":{"fr":"Titre","fr-CA":"Titre local","de":"Titel"}},
+        {"key":"hours","default":"Open in %Y","translations":{"fr":"Ouvert en %Y"},"placeholders":["%Y","<&>"]},
+        {"key":"details","default":"## Heading\n\n- *One*\n- Two\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n![Photo](/photo.png)\n\n<aside>private markup</aside>"}
+    ]}}
+    proc write {directory json} {
+        set ch [open [file join $directory home.json] wb]
+        try {puts -nonewline $ch [encoding convertto utf-8 $json]} finally {close $ch}
+    }
+    proc setup {} {
+        variable router [::tpathexp::router]
+        variable db [::tpersist::db_connect -database :memory: -autobegin 0]
+        variable store [::ttrek::web::i18n::create -connection $db -domain original]
+        variable dir [::tcltest::makeDirectory maker-catalogs]
+        variable catalog
+        write $dir $catalog
+        ::ttrek::web::i18n::initdb $db
+        ::ttrek::web::i18n::sync $store $dir
+    }
+    proc cleanup {} {
+        variable db
+        variable router
+        variable dir
+        $router destroy
+        ::tpersist::db_disconnect $db
+        ::tcltest::removeDirectory $dir
+    }
+    proc authorize {request context action page} {
+        expr {[dict exists $context role] && [dict get $context role] eq "editor"}
+    }
+    proc csrf {action request context token} {
+        if {$action eq "issue"} {return issued-token}
+        expr {$token eq "issued-token"}
+    }
+    proc mount {{settings {}} args} {
+        variable store
+        variable router
+        set templates [dict create home.jinja {{% include "title.jinja" %}<time>{{ widget_data.hours|safe }}</time><article>{{ widget_data.details|safe }}</article><aside>{{ widget_default.title|safe }}</aside><footer>{{ widget_locales["fr-CA"].hours|safe }}</footer><small>{{ widget_locales["fr-CA"].title|safe }}</small>} title.jinja {<header>{{ widget_data.title|safe }}</header>}]
+        ::ttrek::web::i18n::mount $router -store $store -prefix /copy \
+            -authorize ::makertest::authorize -csrf ::makertest::csrf -widget-templates $templates \
+            -config [dict merge {i18n_locales fr,fr-CA} $settings] {*}$args
+    }
+    proc html {mount {locale {}} {page home}} {
+        set props [dict create page $page template home.jinja locale $locale]
+        set data [::ttrek::web::i18n::maker $mount $props {method GET} {}]
+        set template [dict get [::ttrek::web::i18n::page_templates $mount] maker.html.jinja]
+        return [string trim [::jinja2::render $template [::tjson::typed_to_json [list M [dict create widget_data [list M $data]]]]]]
+    }
+    proc get {{role editor} {page home}} {
+        variable router
+        $router dispatch [dict create method GET path /copy/_edit/$page] [dict create role $role]
+    }
+    proc fields {} {
+        variable store
+        set item [::ttrek::web::i18n::load $store home]
+        set fields [dict create csrf issued-token revision [dict get $item revision]]
+        foreach entry [dict get $item entries] {
+            set key [dict get $entry key]
+            dict set fields default.$key [dict get $entry default]
+            foreach tag {fr fr-CA} {
+                set value {}
+                if {[dict exists $entry translations $tag]} {set value [dict get $entry translations $tag]}
+                dict set fields $tag.$key $value
+            }
+        }
+        return $fields
+    }
+    proc post {fields {role editor} {extra {}}} {
+        variable router
+        set pairs {}
+        dict for {key text} $fields {
+            binary scan [encoding convertto utf-8 $text] cu* bytes
+            set encoded [join [lmap b $bytes {format "%%%02X" $b}] {}]
+            lappend pairs "$key=$encoded"
+        }
+        set body [join $pairs &]$extra
+        $router dispatch [dict create method POST path /copy/_edit/home \
+            headers {content-type application/x-www-form-urlencoded} body $body] [dict create role $role]
+    }
+}
+
+test maker-layout {choose each Markdown field independently and expose raw locale selections without fallback} -setup ::makertest::setup -body {
+    set mount [::makertest::mount]
+    set local [::makertest::html $mount fr-ca]
+    set european [::makertest::html $mount fr-FR]
+    set untranslated [::makertest::html $mount de]
+    list [string match {*<header><p>Titre local</p>*<time><p>Ouvert en %Y</p>*<article><h2>Heading</h2>*<li><em>One</em></li>*<table>*<aside><p><strong>Default title</strong></p>*<footer></footer>*<small><p>Titre local</p>*} $local] \
+        [string match {*<header><p>Titre</p>*<time><p>Ouvert en %Y</p>*} $european] \
+        [string match {*<header><p><strong>Default title</strong></p>*<time><p>Open in %Y</p>*} $untranslated] \
+        [string equal $untranslated [::makertest::html $mount]] [::makertest::html $mount fr unknown]
+} -cleanup ::makertest::cleanup -result {1 1 1 1 {}}
+
+test maker-image-settings {Markdown images require the setting and literal HTML remains sanitized} -setup ::makertest::setup -body {
+    set disabled [::makertest::mount]
+    set enabled [dict replace $disabled -config [dict replace [dict get $disabled -config] i18n_allow_images 1]]
+    set plain [::makertest::html $disabled]
+    set images [::makertest::html $enabled]
+    list [string match {*<img *} $plain] [string match {*<img src="/photo.png" alt="Photo"*} $images] \
+        [string match {*<aside>private markup</aside>*} $images]
+} -cleanup ::makertest::cleanup -result {0 1 0}
+
+test maker-editor {editable form and permission-aware link; literal token markup is escaped in the editor attribute} -setup ::makertest::setup -body {
+    set mount [::makertest::mount]
+    set response [::makertest::get]
+    set html [dict get $response body]
+    set urls {}
+    foreach role {editor guest} {
+        set binding [list ::ttrek::web::i18n::member_i18n $mount {method GET} [dict create role $role] false]
+        lappend urls [::ttrek::web::i18n::safe_interp_i18n /copy {} [dict create default $binding] get_edit_url home]
+    }
+    list [dict get $response statusCode] [regexp -all {<textarea } $html] [string match {*name="fr-CA.hours"*} $html] \
+        [string match {*name="de.title"*} $html] \
+        [expr {[string first {data-placeholders="[&quot;%Y&quot;,&quot;&lt;&amp;&gt;&quot;]"} $html] >= 0}] \
+        [string match {*data-files-image-picker*} $html] [dict get [::makertest::get guest] statusCode] \
+        [dict get [::makertest::get editor missing] statusCode] $urls
+} -cleanup ::makertest::cleanup -result {200 9 1 0 1 0 403 404 {/copy/_edit/home {}}}
+
+test maker-plain-editor {disabling the visual editor still exposes all language fields and their exact Markdown} -setup ::makertest::setup -body {
+    ::makertest::mount {i18n_include_editor false}
+    set html [dict get [::makertest::get] body]
+    list [regexp -all {<textarea } $html] [string match {*markdown-editor.bundle.js*} $html] \
+        [string match {*data-markdown-editor*} $html] [expr {[string first {**Default title**} $html] >= 0}]
+} -cleanup ::makertest::cleanup -result {9 0 0 1}
+
+test maker-publish {validate full form before any writes; preserve hidden locales and literal tokens across publish and export} \
+        -setup ::makertest::setup -body {
+    set mount [::makertest::mount]
+    set original [::makertest::fields]
+    set changed [dict replace $original fr-CA.title {} fr-CA.hours {**%Y** in Québec <&> or %%Y} default.title New]
+    set statuses {}
+    foreach form [list [dict remove $changed csrf] [dict replace $changed csrf nope] \
+            [dict remove $changed fr.title] [dict replace $changed fr.extra injected] [dict remove $changed revision]] {
+        lappend statuses [dict get [::makertest::post $form] statusCode]
+    }
+    lappend statuses [dict get [::makertest::post $changed guest] statusCode] \
+        [dict get [::makertest::post $changed editor &fr.title=again] statusCode]
+    set saved [::makertest::post $changed]
+    lappend statuses [dict get $saved statusCode] [dict get [::makertest::post $original] statusCode]
+    set item [::ttrek::web::i18n::load $::makertest::store home]
+    ::makertest::write $::makertest::dir [::ttrek::web::i18n::catalog_json [dict get $item entries]]
+    set fresh [dict replace $::makertest::store -domain fresh]
+    ::ttrek::web::i18n::sync $fresh $::makertest::dir
+    set entries [dict get [::ttrek::web::i18n::load $fresh home] entries]
+    lassign $entries title hours
+    list $statuses [dict get $saved headers location] [dict get $item revision] \
+        [expr {[dict get $item entries] eq $entries}] [dict get $title translations de] \
+        [dict exists $title translations fr-CA] [dict get $hours placeholders] [dict get $hours translations fr-CA]
+} -cleanup ::makertest::cleanup -result {{403 403 400 400 400 403 400 303 409} /copy/_edit/home 2 1 Titel 0 {%Y <&>} {**%Y** in Québec <&> or %%Y}}
+
+# Exercise the real metadata store with in-memory object bytes and a fixture account.
+testConstraint makerFiles [expr {[llength [package versions ttrek-web-files]] > 0}]
+proc ::makertest::object {operation bucket key args} {
+    variable objects
+    switch -- $operation {
+        put {dict set objects $key [lindex $args 0]}
+        get {dict get $objects $key}
+        delete {dict unset objects $key}
+    }
+}
+test maker-attachments {failed attachment rolls back the catalog and earlier attachments; publication controls file reads} \
+        -constraints makerFiles -setup {
+    ::makertest::setup
+    package require ttrek-web-files
+    ::ttrek::web::files::initdb $::makertest::db
+    set ::makertest::objects {}
+    set fileStore [::ttrek::web::files::create -connection $::makertest::db -scope copy -bucket test -storage ::makertest::object]
+    set fileMount [::ttrek::web::files::mount $::makertest::router -store $fileStore -prefix /copy/files \
+        -user {-store {} -session-cookie {}} -read-authorize [list ::ttrek::web::i18n::published_file $::makertest::store $fileStore]]
+    rename ::ttrek::web::files::current_owner ::makertest::original_owner
+    interp alias {} ::ttrek::web::files::current_owner {} apply {{mount request context} {
+        expr {[dict exists $context role] ? [dict get $context role] : ""}
+    }}
+    set mount [::makertest::mount {i18n_allow_images true} -files $fileMount]
+} -body {
+    set png [binary decode base64 iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAOaC+ZkAAAAASUVORK5CYII=]
+    set own [dict get [::ttrek::web::files::accept $fileStore editor cover.png image/png $png] id]
+    set foreign [dict get [::ttrek::web::files::accept $fileStore other private.png image/png $png] id]
+    set pdf [dict get [::ttrek::web::files::accept $fileStore editor sheet.pdf application/pdf %PDF-1.7] id]
+    set url /copy/files/read/$own
+    set fields [dict replace [::makertest::fields] default.title [format {![Cover](%s)} $url]]
+    set rejected [::makertest::post [dict replace $fields attachment $own,$foreign]]
+    set nonImage [::makertest::post [dict replace $fields attachment $pdf]]
+    set before [::ttrek::web::i18n::load $::makertest::store home]
+    set targets [::ttrek::web::files::targets $fileStore $own]
+    set published [::makertest::post [dict replace $fields attachment $own]]
+    set form [dict get [::makertest::get] body]
+    set read [dict create method GET path $url]
+    set public [$::makertest::router dispatch $read]
+    file delete [file join $::makertest::dir home.json]
+    ::ttrek::web::i18n::sync $::makertest::store $::makertest::dir
+    list [dict get $rejected statusCode] [dict get $nonImage statusCode] [dict get $before revision] $targets [dict get $published statusCode] \
+        [::ttrek::web::files::targets $fileStore $own] [string match {*data-files-image-picker*} $form] \
+        [string match "*data-url=\"$url\"*" $form] [dict get $public statusCode] [dict get [$::makertest::router dispatch $read] statusCode]
+} -cleanup {
+    rename ::ttrek::web::files::current_owner {}
+    rename ::makertest::original_owner ::ttrek::web::files::current_owner
+    ::makertest::cleanup
+} -result {404 400 1 {} 303 home 1 1 200 404}
+
+cleanupTests

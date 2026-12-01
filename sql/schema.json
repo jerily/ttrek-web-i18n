@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "tables": [{
+    "name": "web_i18n_domains",
+    "columns": {
+      "domain": {"type": "varchar", "length": 253, "not_null": true},
+      "serial": {"type": "bigint", "not_null": true}
+    },
+    "primary_key": ["domain"]
+  }, {
+    "name": "web_i18n_catalogs",
+    "columns": {
+      "domain": {"type": "varchar", "length": 253, "not_null": true},
+      "page": {"type": "varchar", "length": 100, "not_null": true},
+      "source_catalog": {"type": "text", "not_null": true},
+      "live_catalog": {"type": "text", "not_null": true},
+      "revision": {"type": "integer", "not_null": true},
+      "active": {"type": "boolean", "not_null": true}
+    },
+    "primary_key": ["domain", "page"]
+  }]
+}
