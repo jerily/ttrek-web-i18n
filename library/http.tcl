@@ -39,16 +39,9 @@ proc ::ttrek::web::i18n::editor {config request context item} {
         set key [dict get $entry key]
         set tokens [list L [lmap tokenText [dict get $entry placeholders] {list S $tokenText}]]
         set fields {}
-        foreach locale [linsert [dict get $config -locales] 0 default] {
-            set text {}
-            set label $locale
-            if {$locale eq "default"} {
-                set label Default
-                set text [dict get $entry default]
-            } elseif {[dict exists $entry translations $locale]} {
-                set text [dict get $entry translations $locale]
-            }
-            lappend fields [list M [dict create name [list S $locale.$key] label [list S $label] markdown [list S $text]]]
+        foreach locale [dict get $config -locales] {
+            set text [dict getdef $entry translations $locale {}]
+            lappend fields [list M [dict create name [list S $locale.$key] label [list S $locale] markdown [list S $text]]]
         }
         lappend rows [list M [dict create key [list S $key] placeholders $tokens \
             tokens_json [list S [::ttrek::web::core::encode_json $tokens]] fields [list L $fields]]]
@@ -95,13 +88,11 @@ proc ::ttrek::web::i18n::publish {config request context item} {
     set entries {}
     foreach entry [dict get $item entries] {
         set key [dict get $entry key]
-        foreach locale [linsert [dict get $config -locales] 0 default] {
+        foreach locale [dict get $config -locales] {
             set name $locale.$key
             if {![dict exists $fields $name]} {fail 400 "Missing catalog field: $name"}
             set text [dict get $fields $name]
-            if {$locale eq "default"} {
-                dict set entry default $text
-            } elseif {$text ne {}} {
+            if {$text ne {}} {
                 dict set entry translations $locale $text
             } else {
                 dict unset entry translations $locale

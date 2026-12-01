@@ -11,6 +11,7 @@ proc ::ttrek::web::i18n::mount {router args} {
         if {![string is boolean -strict $value]} {error "$option must be a boolean"}
         dict set settings $option [expr {!!$value}]
     }
+    if {[string trim [dict get $settings i18n_locales]] eq {}} {error "i18n_locales requires at least one language tag"}
     set locales {}
     foreach value [split [dict get $settings i18n_locales] ,] {
         set locale [locale_tag [string trim $value]]

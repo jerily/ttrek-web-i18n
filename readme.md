@@ -21,13 +21,11 @@ With the private ttrek registry configured, install `ttrek-web-i18n@0.1.0` using
   "entries": [
     {
       "key": "headline",
-      "default": "## Studio portfolio",
-      "translations": {"fr-CA": "## Portfolio du studio"}
+      "translations": {"en": "## Studio portfolio", "fr-CA": "## Portfolio du studio"}
     },
     {
       "key": "date_format",
-      "default": "%Y-%m-%d",
-      "translations": {"fr": "%d/%m/%Y"},
+      "translations": {"en": "%Y-%m-%d", "fr": "%d/%m/%Y"},
       "placeholders": ["%Y", "%m", "%d"]
     }
   ]
@@ -36,11 +34,11 @@ With the private ttrek registry configured, install `ttrek-web-i18n@0.1.0` using
 
 Place UTF-8 JSON files directly under `i18n/`. Page and entry keys start with a lowercase ASCII letter and use lowercase letters, digits, or single underscores between words. The maximum key length is 100 characters. Each file can contain up to one MiB of JSON. Entry keys must be unique within the page. The array order is the order in the editor.
 
-Every entry has a `default` Markdown string. Optional `translations` maps language tags to Markdown. Supported tags consist of a language, an optional script and an optional region, such as `fr`, `fr-CA`, and `zh-Hant-TW`. The package canonicalizes their casing. Empty translation fields fall back when rendered. Optional `placeholders` names literal tokens local to this entry.
+Every entry requires a `translations` object mapping language tags to Markdown strings. List the default language first in `i18n_locales`. For the example above, `en,fr,fr-CA` makes English the default. Supported tags consist of a language, an optional script and an optional region, such as `fr`, `fr-CA`, and `zh-Hant-TW`. The package canonicalizes their casing. Empty translation fields fall back when rendered. Optional `placeholders` names literal tokens local to this entry.
 
 ## Edit and publish
 
-Open the page's edit link as a member with `i18n.edit`. Each entry displays the default text and one editor per configured locale. Publish the entire catalog in one operation. When another editor or an import changes the same catalog first, reload before reapplying your edits. The Markdown editor supports emphasis, headings, lists, links and GFM tables. Use the Markdown source view for constructs outside the visual editor. The site template's CSS controls how rendered elements appear.
+Open the page's edit link as a member with `i18n.edit`. Each entry displays one editor per configured locale. Publish the entire catalog in one operation. When another editor or an import changes the same catalog first, reload before reapplying your edits. The Markdown editor supports emphasis, headings, lists, links and GFM tables. Use the Markdown source view for constructs outside the visual editor. The site template's CSS controls how rendered elements appear.
 
 The visual editor highlights declared placeholders in browsers supporting CSS Custom Highlight. The form also lists the tokens beside the entry. Translators can move or omit them. Both the stored Markdown and rendered text retain the literal tokens, including clock directives. Formatting a date belongs to the application that consumes the format.
 

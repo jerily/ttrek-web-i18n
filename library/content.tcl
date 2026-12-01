@@ -43,20 +43,18 @@ proc ::ttrek::web::i18n::catalog_entries {json} {
         set keys {}
         set entries {}
         foreach node [lindex [dict get $fields entries] 1] {
-            set fields [::ttrek::web::core::fields $node {key S default S} {translations M placeholders L}]
+            set fields [::ttrek::web::core::fields $node {key S translations M} {placeholders L}]
             set key [lindex [dict get $fields key] 1]
             if {![valid_key $key]} {error "invalid entry key: $key"}
             if {[dict exists $keys $key]} {error "duplicate entry key: $key"}
             dict set keys $key 1
             set translations {}
-            if {[dict exists $fields translations]} {
-                dict for {name translation} [lindex [dict get $fields translations] 1] {
-                    set tag [locale_tag $name]
-                    if {[lindex $translation 0] ne "S" || [dict exists $translations $tag]} {
-                        error "invalid or duplicate translation for $key: $tag"
-                    }
-                    dict set translations $tag [markdown_value [lindex $translation 1]]
+            dict for {name translation} [lindex [dict get $fields translations] 1] {
+                set tag [locale_tag $name]
+                if {[lindex $translation 0] ne "S" || [dict exists $translations $tag]} {
+                    error "invalid or duplicate translation for $key: $tag"
                 }
+                dict set translations $tag [markdown_value [lindex $translation 1]]
             }
             set placeholders {}
             if {[dict exists $fields placeholders]} {
@@ -68,8 +66,7 @@ proc ::ttrek::web::i18n::catalog_entries {json} {
                     lappend placeholders $value
                 }
             }
-            lappend entries [dict create key $key default [markdown_value [lindex [dict get $fields default] 1]] \
-                translations $translations placeholders $placeholders]
+            lappend entries [dict create key $key translations $translations placeholders $placeholders]
         }
     } on error {message} {fail 400 "invalid catalog: $message"}
     return $entries
@@ -80,14 +77,11 @@ proc ::ttrek::web::i18n::catalog_entries {json} {
 proc ::ttrek::web::i18n::catalog_json {entries} {
     set nodes {}
     foreach entry $entries {
-        set fields [dict create key [list S [dict get $entry key]] default [list S [markdown_value [dict get $entry default]]]]
-        if {[dict exists $entry translations] && [dict size [dict get $entry translations]]} {
-            set translations {}
-            foreach tag [lsort -ascii [dict keys [dict get $entry translations]]] {
-                dict set translations $tag [list S [markdown_value [dict get $entry translations $tag]]]
-            }
-            dict set fields translations [list M $translations]
+        set translations {}
+        foreach tag [lsort -ascii [dict keys [dict get $entry translations]]] {
+            dict set translations $tag [list S [markdown_value [dict get $entry translations $tag]]]
         }
+        set fields [dict create key [list S [dict get $entry key]] translations [list M $translations]]
         if {[dict exists $entry placeholders] && [llength [dict get $entry placeholders]]} {
             dict set fields placeholders [list L [lmap token [dict get $entry placeholders] {list S $token}]]
         }
@@ -200,7 +194,7 @@ proc ::ttrek::web::i18n::read_catalogs {directory} {
 }
 
 # The latest source owns the entry list and metadata. Replace a value only when
-# that exact default or translation changed upstream since the last import.
+# that translation changed upstream since the last import.
 proc ::ttrek::web::i18n::merge_entries {baseline live incoming} {
     set oldEntries {}
     foreach entry $baseline {dict set oldEntries [dict get $entry key] $entry}
@@ -212,7 +206,6 @@ proc ::ttrek::web::i18n::merge_entries {baseline live incoming} {
         if {[dict exists $oldEntries $key]} {
             set old [dict get $oldEntries $key]
             set current [dict get $liveEntries $key]
-            if {[dict get $entry default] eq [dict get $old default]} {dict set entry default [dict get $current default]}
             set translations [dict get $current translations]
             set previous [dict get $old translations]
             set next [dict get $entry translations]

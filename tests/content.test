@@ -4,9 +4,9 @@ package require ttrek-web-i18n
 
 namespace eval ::catalogtest {
     variable seed {{"entries":[
-        {"key":"headline","default":"Hello","translations":{"fr":"Bonjour","el":"Γεια"}},
-        {"key":"hours","default":"Closes at %H","placeholders":["%H"]},
-        {"key":"remove_me","default":"Removed"}
+        {"key":"headline","translations":{"en":"Hello","fr":"Bonjour","el":"Γεια"}},
+        {"key":"hours","translations":{"en":"Closes at %H"},"placeholders":["%H"]},
+        {"key":"remove_me","translations":{"en":"Removed"}}
     ]}}
     proc write {page text} {
         variable dir
@@ -45,28 +45,31 @@ namespace eval ::catalogtest {
 
 test catalogs-roundtrip {canonical portable JSON retains entry order, literal placeholders and Markdown} -body {
     set json {{"entries":[
-        {"default":"# Welcome\n\n**bold** and _emphasized_","key":"title"},
-        {"key":"format","default":"%Y/%m %%","translations":{"ZH-hAnT-tw":"%Y 年 🚲","fr":"le %Y"},"placeholders":["%Y","%m"]}
+        {"translations":{"en":"# Welcome\n\n**bold** and _emphasized_"},"key":"title"},
+        {"key":"format","translations":{"en":"%Y/%m %%","ZH-hAnT-tw":"%Y 年 🚲","fr":"le %Y"},"placeholders":["%Y","%m"]}
     ]}}
     set entries [::ttrek::web::i18n::catalog_entries $json]
     set copy [::ttrek::web::i18n::catalog_entries [::ttrek::web::i18n::catalog_json $entries]]
-    list [dict get [lindex $copy 0] default] [lmap e $copy {dict get $e key}] \
+    list [dict get [lindex $copy 0] translations en] [lmap e $copy {dict get $e key}] \
         [dict get [lindex $copy 1] translations zh-Hant-TW] [dict get [lindex $copy 1] placeholders]
 } -result [list "# Welcome\n\n**bold** and _emphasized_" {title format} {%Y 年 🚲} {%Y %m}]
 
 test catalog-types {reject invalid schema, duplicate entries and locale aliases} -body {
     set invalid [list \
+        {{"entries":[{"key":"a"}]}} \
+        {{"entries":[{"key":"a","default":"Hello"}]}} \
+        {{"entries":[{"key":"a","default":"Hello","translations":{"en":"Hello"}}]}} \
         {{"entries":{} }} \
-        {{"entries":[{"key":"a","default":1}]}} \
-        {{"entries":[{"key":"a","default":"","html":"X"}]}} \
-        {{"entries":[{"key":"a","default":"","translations":{"EN":"v","en":"other"}}]}} \
-        {{"entries":[{"key":"a","default":"","translations":{"en":[]}}]}} \
-        {{"entries":[{"key":"a","default":"","translations":{"default":"v"}}]}} \
-        {{"entries":[{"key":"a","default":"","placeholders":["%Y","%Y"]}]}} \
-        {{"entries":[{"key":"a","default":"","placeholders":[3]}]}} \
-        {{"entries":[{"key":"a","default":""},{"key":"a","default":"a"}]}} \
-        {{"entries":[{"key":"a","key":"b","default":""}]}} \
-        {{"entries":[{"key":"bad.key","default":""}]}}]
+        {{"entries":[{"key":"a","translations":[]}]}} \
+        {{"entries":[{"key":"a","translations":{},"html":"X"}]}} \
+        {{"entries":[{"key":"a","translations":{"EN":"v","en":"other"}}]}} \
+        {{"entries":[{"key":"a","translations":{"en":[]}}]}} \
+        {{"entries":[{"key":"a","translations":{"default":"v"}}]}} \
+        {{"entries":[{"key":"a","translations":{},"placeholders":["%Y","%Y"]}]}} \
+        {{"entries":[{"key":"a","translations":{},"placeholders":[3]}]}} \
+        {{"entries":[{"key":"a","translations":{}},{"key":"a","translations":{}}]}} \
+        {{"entries":[{"key":"a","key":"b","translations":{}}]}} \
+        {{"entries":[{"key":"bad.key","translations":{}}]}}]
     foreach document $invalid {
         catch {::ttrek::web::i18n::catalog_entries $document} msg opts
         if {[dict get $opts -errorcode] ne {WEB I18N 400}} {error $msg}
@@ -76,18 +79,18 @@ test catalog-types {reject invalid schema, duplicate entries and locale aliases}
 test catalog-merge {source and live changes merge by individual entry/locale; source sets order and definitions} -setup ::catalogtest::setup -body {
     set old [::catalogtest::load]
     lassign [dict get $old entries] headline hours removed
-    dict set headline default {Live headline}
+    dict set headline translations en {Live headline}
     dict set headline translations fr {Bonjour du site}
     dict set headline translations el {Live Greek}
     dict set headline translations de {Hallo}
-    dict set hours default {Live hours %H}
+    dict set hours translations en {Live hours %H}
     ::catalogtest::save [list $headline $hours $removed] 1
     ::catalogtest::sync
     set unchanged [::catalogtest::load]
     ::catalogtest::write home {{"entries":[
-        {"key":"hours","default":"Closes at %H","placeholders":["%H","%M"]},
-        {"key":"headline","default":"Changed in source","translations":{"fr":"Bonjour","es":"Hola"}},
-        {"key":"new","default":"New"}
+        {"key":"hours","translations":{"en":"Closes at %H"},"placeholders":["%H","%M"]},
+        {"key":"headline","translations":{"en":"Changed in source","fr":"Bonjour","es":"Hola"}},
+        {"key":"new","translations":{"en":"New"}}
     ]}}
     ::catalogtest::sync
     set item [::catalogtest::load]
@@ -98,14 +101,16 @@ test catalog-merge {source and live changes merge by individual entry/locale; so
     ::catalogtest::sync
     set reimport [::catalogtest::load]
     list [dict get $unchanged revision] [dict get $item revision] \
-        [lmap e [dict get $item entries] {dict get $e key}] [dict get $hours default] [dict get $hours placeholders] \
-        [dict get $headline default] [dict get $headline translations] \
+        [lmap e [dict get $item entries] {dict get $e key}] [dict get $hours translations en] [dict get $hours placeholders] \
+        [dict get $headline translations] \
         [expr {[dict get $item entries] eq [dict get $reimport entries]}]
-} -cleanup ::catalogtest::cleanup -result {2 3 {hours headline new} {Live hours %H} {%H %M} {Changed in source} {de Hallo es Hola fr {Bonjour du site}} 1}
+} -cleanup ::catalogtest::cleanup -result {2 3 {hours headline new} {Live hours %H} {%H %M} {de Hallo en {Changed in source} es Hola fr {Bonjour du site}} 1}
 
 test catalog-write-conflict {stale saves, structural edits and wrong-domain reads cannot change a catalog} -setup ::catalogtest::setup -body {
     set entries [dict get [::catalogtest::load] entries]
-    lset entries 0 [dict replace [lindex $entries 0] default Updated]
+    set headline [lindex $entries 0]
+    dict set headline translations en Updated
+    lset entries 0 $headline
     set saved [::catalogtest::save $entries 1]
     set outcomes {}
     foreach cmd [list [list ::catalogtest::save $entries 1] [list ::catalogtest::save [lreverse $entries] 2] \
@@ -127,19 +132,19 @@ test catalog-concurrent-writers {simultaneous writes use the database lock and l
     set sources [file join $raceDir sources]
     file mkdir $sources
     set out [open [file join $sources home.json] w]
-    puts $out {{"entries":[{"key":"title","default":"Original"}]}}
+    puts $out {{"entries":[{"key":"title","translations":{"en":"Original"}}]}}
     close $out
     ::ttrek::web::i18n::sync $store1 $sources
 } -body {
     set outcome {}
     ::tpersist::db_transaction $db1 {
-        ::ttrek::web::i18n::save $store1 home {{key title default First}} 1
-        catch {::ttrek::web::i18n::save $store2 home {{key title default Second}} 1} msg options
+        ::ttrek::web::i18n::save $store1 home {{key title translations {en First}}} 1
+        catch {::ttrek::web::i18n::save $store2 home {{key title translations {en Second}}} 1} msg options
         lappend outcome [dict get $options -errorcode]
     }
-    catch {::ttrek::web::i18n::save $store2 home {{key title default Second}} 1} msg options
+    catch {::ttrek::web::i18n::save $store2 home {{key title translations {en Second}}} 1} msg options
     lappend outcome [dict get $options -errorcode] \
-        [dict get [lindex [dict get [::ttrek::web::i18n::load $store2 home] entries] 0] default]
+        [dict get [lindex [dict get [::ttrek::web::i18n::load $store2 home] entries] 0] translations en]
 } -cleanup {
     ::tpersist::db_disconnect $db2
     ::tpersist::db_disconnect $db1
@@ -148,14 +153,16 @@ test catalog-concurrent-writers {simultaneous writes use the database lock and l
 
 test catalog-source-atomic {a failure in another catalog preserves all previous pages} -setup ::catalogtest::setup -body {
     ::catalogtest::write home {{"entries":[]}}
-    ::catalogtest::write other {{"entries":[{"default":"Missing key"}]}}
+    ::catalogtest::write other {{"entries":[{"translations":{"en":"Missing key"}}]}}
     catch {::catalogtest::sync} msg opts
     list [dict get $opts -errorcode] [string match {other.json:*} $msg] [dict get [::catalogtest::load] revision]
 } -cleanup ::catalogtest::cleanup -result {{WEB I18N 400} 1 1}
 
 test catalog-reactivation {missing sources become unavailable; old edits survive an unchanged source's return} -setup ::catalogtest::setup -body {
     set entries [dict get [::catalogtest::load] entries]
-    lset entries 0 [dict replace [lindex $entries 0] default {Live title}]
+    set headline [lindex $entries 0]
+    dict set headline translations en {Live title}
+    lset entries 0 $headline
     ::catalogtest::save $entries 1
     file delete [file join $::catalogtest::dir home.json]
     ::catalogtest::sync
@@ -163,7 +170,7 @@ test catalog-reactivation {missing sources become unavailable; old edits survive
     ::catalogtest::write home $::catalogtest::seed
     ::catalogtest::sync
     set restored [::catalogtest::load]
-    list [dict get $opts -errorcode] [dict get $restored revision] [dict get [lindex [dict get $restored entries] 0] default]
+    list [dict get $opts -errorcode] [dict get $restored revision] [dict get [lindex [dict get $restored entries] 0] translations en]
 } -cleanup ::catalogtest::cleanup -result {{WEB I18N 404} 4 {Live title}}
 
 test catalog-source-safety {invalid UTF-8 and linked files abort import} -constraints unix -setup ::catalogtest::setup -body {

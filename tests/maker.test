@@ -4,9 +4,9 @@ package require ttrek-web-i18n
 
 namespace eval ::makertest {
     variable catalog {{"entries":[
-        {"key":"title","default":"**Default title**","translations":{"fr":"Titre","fr-CA":"Titre local","de":"Titel"}},
-        {"key":"hours","default":"Open in %Y","translations":{"fr":"Ouvert en %Y"},"placeholders":["%Y","<&>"]},
-        {"key":"details","default":"## Heading\n\n- *One*\n- Two\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n![Photo](/photo.png)\n\n<aside>private markup</aside>"}
+        {"key":"title","translations":{"en":"**Default title**","fr":"Titre","fr-CA":"Titre local","de":"Titel"}},
+        {"key":"hours","translations":{"en":"Open in %Y","fr":"Ouvert en %Y"},"placeholders":["%Y","<&>"]},
+        {"key":"details","translations":{"en":"## Heading\n\n- *One*\n- Two\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n![Photo](/photo.png)\n\n<aside>private markup</aside>"}}
     ]}}
     proc write {directory json} {
         set ch [open [file join $directory home.json] wb]
@@ -43,7 +43,7 @@ namespace eval ::makertest {
         set templates [dict create home.jinja {{% include "title.jinja" %}<time>{{ widget_data.hours|safe }}</time><article>{{ widget_data.details|safe }}</article><aside>{{ widget_default.title|safe }}</aside><footer>{{ widget_locales["fr-CA"].hours|safe }}</footer><small>{{ widget_locales["fr-CA"].title|safe }}</small>} title.jinja {<header>{{ widget_data.title|safe }}</header>}]
         ::ttrek::web::i18n::mount $router -store $store -prefix /copy \
             -authorize ::makertest::authorize -csrf ::makertest::csrf -widget-templates $templates \
-            -config [dict merge {i18n_locales fr,fr-CA} $settings] {*}$args
+            -config [dict merge {i18n_locales en,fr,fr-CA} $settings] {*}$args
     }
     proc html {mount {locale {}} {page home}} {
         set props [dict create page $page template home.jinja locale $locale]
@@ -61,8 +61,7 @@ namespace eval ::makertest {
         set fields [dict create csrf issued-token revision [dict get $item revision]]
         foreach entry [dict get $item entries] {
             set key [dict get $entry key]
-            dict set fields default.$key [dict get $entry default]
-            foreach tag {fr fr-CA} {
+            foreach tag {en fr fr-CA} {
                 set value {}
                 if {[dict exists $entry translations $tag]} {set value [dict get $entry translations $tag]}
                 dict set fields $tag.$key $value
@@ -94,6 +93,17 @@ test maker-layout {choose each Markdown field independently and expose raw local
         [string match {*<header><p><strong>Default title</strong></p>*<time><p>Open in %Y</p>*} $untranslated] \
         [string equal $untranslated [::makertest::html $mount]] [::makertest::html $mount fr unknown]
 } -cleanup ::makertest::cleanup -result {1 1 1 1 {}}
+
+test maker-first-locale {locale order determines the default for each entry, independently of JSON key order} -setup ::makertest::setup -body {
+    set mount [::makertest::mount {i18n_locales fr-CA,en,fr}]
+    set html [::makertest::html $mount]
+    list [string match {*<header><p>Titre local</p>*<time></time><article></article><aside><p>Titre local</p>*} $html] \
+        [string equal $html [::makertest::html $mount de]]
+} -cleanup ::makertest::cleanup -result {1 1}
+
+test maker-requires-locale {a catalog mount needs a default language} -setup ::makertest::setup -body {
+    ::makertest::mount {i18n_locales {}}
+} -cleanup ::makertest::cleanup -returnCodes error -result {i18n_locales requires at least one language tag}
 
 test maker-image-settings {Markdown images require the setting and literal HTML remains sanitized} -setup ::makertest::setup -body {
     set disabled [::makertest::mount]
@@ -131,7 +141,7 @@ test maker-publish {validate full form before any writes; preserve hidden locale
         -setup ::makertest::setup -body {
     set mount [::makertest::mount]
     set original [::makertest::fields]
-    set changed [dict replace $original fr-CA.title {} fr-CA.hours {**%Y** in Québec <&> or %%Y} default.title New]
+    set changed [dict replace $original fr-CA.title {} fr-CA.hours {**%Y** in Québec <&> or %%Y} en.title New]
     set statuses {}
     foreach form [list [dict remove $changed csrf] [dict replace $changed csrf nope] \
             [dict remove $changed fr.title] [dict replace $changed fr.extra injected] [dict remove $changed revision]] {
@@ -182,7 +192,7 @@ test maker-attachments {failed attachment rolls back the catalog and earlier att
     set foreign [dict get [::ttrek::web::files::accept $fileStore other private.png image/png $png] id]
     set pdf [dict get [::ttrek::web::files::accept $fileStore editor sheet.pdf application/pdf %PDF-1.7] id]
     set url /copy/files/read/$own
-    set fields [dict replace [::makertest::fields] default.title [format {![Cover](%s)} $url]]
+    set fields [dict replace [::makertest::fields] en.title [format {![Cover](%s)} $url]]
     set rejected [::makertest::post [dict replace $fields attachment $own,$foreign]]
     set nonImage [::makertest::post [dict replace $fields attachment $pdf]]
     set before [::ttrek::web::i18n::load $::makertest::store home]

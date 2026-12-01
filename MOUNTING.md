@@ -11,7 +11,7 @@ Use one `ttrek-web-i18n` mount per project, together with the account mount. Giv
     "package": "ttrek-web-i18n",
     "id": "copy",
     "prefix": "/i18n",
-    "settings": {"i18n_locales": "fr,fr-CA", "i18n_master_template": "page.html.jinja"}
+    "settings": {"i18n_locales": "en,fr,fr-CA", "i18n_master_template": "page.html.jinja"}
   }
 ]
 ```
@@ -20,7 +20,7 @@ The mount prefix locates the editor and its assets. The source directory is alwa
 
 | Mount setting | Default | Effect |
 | --- | --- | --- |
-| `i18n_locales` | Empty string | Comma-separated language tags, in editor order. With an empty setting the editor shows the default fields. |
+| `i18n_locales` | Required | Comma-separated language tags in editor order. The first tag selects the default translation for every entry. For a single-language site, supply one tag. |
 | `i18n_include_editor` | `true` | Load the Markdown editor. Set to `false` for standard textareas. |
 | `i18n_allow_images` | `false` | Render Markdown images. In hosted apps, enable this with a directly nested `ttrek-web-files` mount, for example at `/i18n/files`. The form can then attach images and insert them in the text. |
 | `i18n_master_template` | Empty string | A trusted project template for the edit form. Include a `body` block. |
@@ -37,7 +37,7 @@ set store [::ttrek::web::i18n::create -connection $db -domain example.test -titl
 ::ttrek::web::i18n::sync $store [file join $projectRoot i18n]
 
 set config [::ttrek::web::i18n::mount $router -store $store -prefix /i18n \
-    -config {i18n_locales fr,fr-CA} -widget-templates $projectTemplates \
+    -config {i18n_locales en,fr,fr-CA} -widget-templates $projectTemplates \
     -authorize [list ::ttrek::web::user::authorize_permission $accounts i18n.edit] \
     -csrf [list ::ttrek::web::user::csrf $accounts]]
 $registry register ttrek-web-i18n $config -connection $db \

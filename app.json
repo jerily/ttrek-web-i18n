@@ -32,7 +32,7 @@
     }
   },
   "inputs": {
-    "settings.i18n_locales": {"type": "string", "default": "", "summary": "Comma-separated language tags in editor order, for example fr,fr-CA."},
+    "settings.i18n_locales": {"type": "string", "default": "", "summary": "At least one comma-separated language tag, in editor order. The first is the default language."},
     "settings.i18n_include_editor": {"type": "boolean", "default": true, "summary": "Use the visual Markdown editor on the catalog form."},
     "settings.i18n_allow_images": {"type": "boolean", "default": false, "summary": "Render Markdown images and enable the bound files library's image picker."},
     "settings.i18n_master_template": {"type": "string", "default": "", "summary": "Project layout under templates/ with a body block for the editor."}

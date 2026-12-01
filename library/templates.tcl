@@ -30,6 +30,7 @@ proc ::ttrek::web::i18n::maker {config properties request context} {
     } trap {WEB I18N 404} {} {return {html {S {}}}}
 
     set locales [dict get $config -locales]
+    set defaultLocale [lindex $locales 0]
     set preference {}
     if {[dict exists $properties locale] && [dict get $properties locale] ne {}} {
         set tag [locale_tag [dict get $properties locale]]
@@ -45,8 +46,6 @@ proc ::ttrek::web::i18n::maker {config properties request context} {
     foreach locale $locales {dict set localized $locale {}}
     foreach entry [dict get $catalog entries] {
         set key [dict get $entry key]
-        set fallback [list S [::cmark_gfm::render_gfm_html [dict get $entry default] -images $images]]
-        dict set defaults $key $fallback
         foreach locale $locales {
             set html {}
             if {[dict exists $entry translations $locale]} {
@@ -54,7 +53,8 @@ proc ::ttrek::web::i18n::maker {config properties request context} {
             }
             dict set localized $locale $key [list S $html]
         }
-        set resolved $fallback
+        set resolved [dict get $localized $defaultLocale $key]
+        dict set defaults $key $resolved
         foreach locale $preference {
             if {[dict exists $entry translations $locale] && [dict get $entry translations $locale] ne {}} {
                 set resolved [dict get $localized $locale $key]
