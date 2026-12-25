@@ -1,0 +1,39 @@
+{
+  "name": "ttrek-web-i18n",
+  "version": "0.2.1",
+  "license": "BSD-3-Clause",
+  "scripts": {},
+  "dependencies": {
+    "ttrek-web-components": "^0.1.18",
+    "ttrek-web-core": "^0.3.3",
+    "tcl": ">=9.1.0,<10.0.0",
+    "tpersist": "^0.1.14",
+    "tpathexp": "^1.2.0",
+    "twebserver": "^1.47.62",
+    "cmark-gfm-tcl": "^0.1.2",
+    "tdbcsqlite3": ">=1.1.8",
+    "jinja2-tcl": "^0.2.0",
+    "tjson": "^1.0.30"
+  },
+  "devDependencies": {},
+  "build": {
+    "default": [
+      {
+        "cmd": "cd"
+      },
+      {
+        "cmd": "cmake_config",
+        "options": [
+          {
+            "name": "BUILD_TESTING",
+            "value": "OFF"
+          }
+        ]
+      },
+      {
+        "cmd": "cmake_install",
+        "config": "Release"
+      }
+    ]
+  }
+}

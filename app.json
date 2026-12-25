@@ -1,0 +1,69 @@
+{
+  "format": "ttrek-web-app/1",
+  "package": "ttrek-web-i18n",
+  "assetBundles": ["markdown-editor"],
+  "summary": "Render and edit localized Markdown page catalogs.",
+  "safeInterp": {
+    "command": "i18n",
+    "target": "::ttrek::web::i18n::safe_interp_i18n",
+    "binding": "instances"
+  },
+  "mount": {
+    "native": true,
+    "requires": ["ttrek-web-user"],
+    "hooks": {
+      "init": "::ttrek::web::i18n::initdb",
+      "filePolicy": "::ttrek::web::i18n::file_policy",
+      "provision": "::ttrek::web::i18n::provision",
+      "page": "::ttrek::web::i18n::prepare_page",
+      "post": "::ttrek::web::i18n::write_page"
+    },
+    "bindings": {
+      "filePolicy": ["contentStore"],
+      "provision": ["contentStore"],
+      "post": ["currentWrite"]
+    },
+    "command": "::ttrek::web::i18n::mount",
+    "prefix": {"option": "-prefix", "default": "/i18n", "allowRoot": false},
+    "docs": "MOUNTING.md",
+    "editor": {
+      "fileInputs": ["i18n_allow_images"],
+      "templates": "::ttrek::web::i18n::page_templates"
+    }
+  },
+  "widgets": {
+    "namespace": "i18n",
+    "elements": {
+      "maker": {
+        "template": "maker.html.jinja",
+        "properties": {
+          "page": {"type": "string"},
+          "template": {"type": "string", "default": ""},
+          "label": {"type": "string", "default": ""},
+          "prose": {"type": "string", "default": ""},
+          "locale": {"type": "string", "default": ""}
+        },
+        "prepare": ["::ttrek::web::i18n::maker", {"bind": "config"}]
+      }
+    }
+  },
+  "inputs": {
+    "settings.i18n_locales": {"type": "string", "default": "", "summary": "At least one comma-separated language tag, in editor order. The first is the default language."},
+    "settings.i18n_include_editor": {"type": "boolean", "default": true, "summary": "Use the visual Markdown editor on the catalog form."},
+    "settings.i18n_allow_images": {"type": "boolean", "default": false, "summary": "Render Markdown images and enable the bound files library's image picker."},
+    "settings.master_template": {"type": "string", "default": "", "summary": "Project layout under templates/ with a body block for the editor."}
+  },
+  "router": {"engine": "tpathexp", "strict": true},
+  "routerMiddleware": [],
+  "routes": [
+    {"id": "asset", "summary": "Serve a bundled editor asset.", "methods": ["GET"], "path": "/_assets/:asset",
+     "handler": ["::ttrek::web::i18n::dispatch", {"bind": "config"}, "asset"]},
+    {"id": "field", "summary": "Read or save one catalog translation.", "methods": ["GET", "POST"], "path": "/_field/:page/:key/:locale",
+     "handler": ["::ttrek::web::i18n::dispatch", {"bind": "config"}, "field"]},
+    {"id": "format", "summary": "Check the formatting of an unpublished translation.", "methods": ["POST"], "path": "/_format/:page",
+     "handler": ["::ttrek::web::i18n::dispatch", {"bind": "config"}, "format"]},
+    {"id": "edit", "summary": "Edit and publish one complete page catalog.", "methods": ["GET", "POST"], "path": "/_edit/:page",
+     "handler": ["::ttrek::web::i18n::dispatch", {"bind": "config"}, "edit"]}
+  ],
+  "cdn": {"files": ["assets/catalog-editor.js", "assets/catalog.css", "assets/field-editor.js", "assets/page-editor.css", "assets/page-editor.js", "assets/page-toggle.css", "assets/page-toggle.js", "assets/style.css"]}
+}

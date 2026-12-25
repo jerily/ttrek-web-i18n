@@ -1,0 +1,19 @@
+#ttrek-i18n-page-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .55em;
+  min-height: 36px;
+  padding: .38em .9em;
+  border: 1px solid currentColor;
+  border-color: color-mix(in srgb, currentColor 42%, transparent);
+  border-radius: 100px;
+  background: transparent;
+  color: inherit;
+  font: 600 .84rem/1.35 system-ui, sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+  cursor: pointer;
+}
+#ttrek-i18n-page-toggle:hover { background: color-mix(in srgb, currentColor 10%, transparent); border-color: currentColor; }
+#ttrek-i18n-page-toggle[aria-pressed=true] { color: #fff; background: #433584; border-color: #b2a5e8; }
+#ttrek-i18n-page-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }

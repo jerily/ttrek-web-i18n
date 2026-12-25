@@ -1,0 +1,30 @@
+{
+  "entries": [
+    {"key": "another_catalog_write_is_in_progress_retry", "translations": {"en": "another catalog write is in progress; retry"}},
+    {"key": "cannot_attach_and_remove_the_same_image", "translations": {"en": "Cannot attach and remove the same image"}},
+    {"key": "catalog_appeared_during_import_retry", "translations": {"en": "catalog appeared during import; retry"}},
+    {"key": "catalog_changed_reload_before_publishing", "translations": {"en": "Catalog changed. Reload before publishing."}},
+    {"key": "catalog_changed_reload_before_saving", "translations": {"en": "catalog changed; reload before saving"}},
+    {"key": "catalog_editing_requires_permission", "translations": {"en": "Catalog editing requires permission"}},
+    {"key": "catalog_entry_count_changed", "translations": {"en": "catalog entry count changed"}},
+    {"key": "catalog_entry_key_order_or_placeholders_changed", "translations": {"en": "catalog entry key, order or placeholders changed"}},
+    {"key": "catalog_exceeds_one_mib", "translations": {"en": "catalog exceeds one MiB"}},
+    {"key": "catalog_not_found", "translations": {"en": "catalog not found"}},
+    {"key": "catalog_source_must_be_a_readable_directory", "translations": {"en": "catalog source must be a readable directory"}},
+    {"key": "choose_a_png_jpeg_gif_or_webp_image", "translations": {"en": "Choose a PNG, JPEG, GIF, or WebP image"}},
+    {"key": "expected_i18n_get_edit_url_page", "translations": {"en": "Expected i18n get_edit_url page."}},
+    {"key": "invalid_attachment_id", "translations": {"en": "Invalid attachment ID"}},
+    {"key": "invalid_catalog_key", "translations": {"en": "invalid catalog key"}},
+    {"key": "invalid_csrf_token", "translations": {"en": "Invalid CSRF token"}},
+    {"key": "invalid_page_key", "translations": {"en": "Invalid page key."}},
+    {"key": "invalid_revision", "translations": {"en": "invalid revision"}},
+    {"key": "invalid_revision_2", "translations": {"en": "Invalid revision"}},
+    {"key": "markdown_contains_nul", "translations": {"en": "Markdown contains NUL"}},
+    {"key": "missing_revision", "translations": {"en": "Missing revision"}},
+    {"key": "select_at_most_16_new_attachments", "translations": {"en": "Select at most 16 new attachments"}},
+    {"key": "unexpected_catalog_fields", "translations": {"en": "Unexpected catalog fields"}},
+    {"key": "unknown_catalog", "translations": {"en": "Unknown catalog"}},
+    {"key": "unknown_editor_asset", "translations": {"en": "Unknown editor asset"}},
+    {"key": "unknown_i18n_operation", "translations": {"en": "Unknown i18n operation."}}
+  ]
+}
